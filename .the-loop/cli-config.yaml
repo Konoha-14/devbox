@@ -96,6 +96,16 @@ routing:
   ci:
     autofix: true
     maxAttempts: 3
+  # issue-551: an idle session with work owed is nudged, then a person is told once.
+  watchdog:
+    enabled: true
+    idleSeconds: 600
+    maxNudges: 2
+    maxWaitSeconds: 3600
+  # issue-551: the deadline of a `the-loop ask`.
+  asks:
+    minDefaultWaitSeconds: 1800
+    reminderSeconds: 7200
 harnesses:
 - name: claude
   default: true
