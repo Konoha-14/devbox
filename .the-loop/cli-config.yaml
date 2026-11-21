@@ -225,6 +225,7 @@ channels:
     channel: C0CA0P17W59
     subscribe:
     - session.awaiting_input
+    - session.stalled
     - phase-approval-pending
     - pr-review-pending
     - decision-pending
