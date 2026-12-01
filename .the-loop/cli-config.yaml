@@ -46,6 +46,8 @@ routing:
       remove-collaborator: the-loop remove-collaborator
       add-channel: the-loop add-channel
       remove-channel: the-loop remove-channel
+      # issue-557: the one OPEN keyword — any commenter may use it to record they took the code quiz.
+      quiz-taken: the-loop quiz-taken
   interaction:
     mode: work-item
   graph:
