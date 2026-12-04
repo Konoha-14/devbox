@@ -239,7 +239,7 @@ def test_unreadable_claude_settings_are_left_alone(
     assert settings.read_text() == "{ not json"
 
 
-@pytest.mark.parametrize("script", (SETUP, SETUP_ARCH), ids=lambda p: p.name)
+@by_script
 @pytest.mark.parametrize("tool", ("yarn", "pnpm"))
 def test_corepack_is_installed_when_node_no_longer_bundles_it(
     sandbox: Sandbox, script: Path, tool: str

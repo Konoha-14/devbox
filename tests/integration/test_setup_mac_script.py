@@ -18,8 +18,6 @@ SCRIPT = REPO_ROOT / "scripts" / "setup-mac.sh"
 #: Every formula the script may ask Homebrew for, and the tool each one provides.
 FORMULAE = {
     "wget": "wget",
-    "yarn": "yarn",
-    "pnpm": "pnpm",
     "bun": "oven-sh/bun/bun",
     "uv": "uv",
     "python3": "python",

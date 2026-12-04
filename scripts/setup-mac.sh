@@ -19,7 +19,8 @@
 # carries is installed with `brew install` — one source of truth for what is on the box,
 # one `brew upgrade` to move it forward. Homebrew itself is installed first if this Mac
 # has none. Only what Homebrew does not carry well (oh-my-zsh, nvm, poetry, claude,
-# cursor, the-loop, and node via nvm) comes from its vendor.
+# cursor, the-loop, and node via nvm) comes from its vendor; yarn and pnpm come from
+# corepack, as in setup.sh, because Homebrew's yarn is the old Yarn 1.
 #
 #     scripts/setup-mac.sh --dry-run     # show the plan, change nothing
 #     scripts/setup-mac.sh               # provision
@@ -113,7 +114,9 @@ fi
 readonly BREW_PREFIX
 
 export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
-PATH="${HOME}/.local/bin:${HOME}/.bun/bin:${HOME}/go/bin:${PATH}"
+USER_PATH="${HOME}/.local/bin:${HOME}/.bun/bin:${HOME}/go/bin"
+readonly USER_PATH
+PATH="${USER_PATH}:${PATH}"
 
 # Markers delimiting the block this script manages inside ~/.zshrc, so re-runs replace
 # rather than duplicate. Shared with scripts/setup.sh and setup-arch.sh on purpose.
@@ -177,10 +180,9 @@ is_optional() {
 # is only the login shell (the Homebrew installer asks for sudo itself, and brew must
 # never run as root). Nothing under $HOME ever does.
 
+# preflight has already refused root, so this always goes through sudo.
 maybe_sudo() {
-    if [ "$(id -u)" -eq 0 ]; then
-        "$@"
-    elif have sudo; then
+    if have sudo; then
         sudo "$@"
     else
         die "need root to run: $* (no sudo on PATH)"
@@ -214,7 +216,7 @@ ensure_workdir() {
 #   --proto         the request itself may only be HTTPS
 #   --proto-redir   ...and so may every hop it is redirected through. --proto alone
 #                   does NOT cover redirects; curl's default allows http there, and
-#                   these installer URLs (astral.sh especially) ARE redirectors.
+#                   installer URLs can be redirectors.
 #   -o then run     the download COMPLETES before anything runs, so a dropped
 #                   connection cannot execute half an installer — no `curl | sh`
 #   "${BASH}"       the interpreter already running this script, not whatever a
@@ -250,15 +252,23 @@ fetch_and_run() {
 # its installer. The installer asks for the sudo password itself (it creates the prefix
 # directory), and installs the Xcode Command Line Tools when they are missing.
 
+# Put Homebrew on this run's PATH in the order the ~/.zshrc block gives later shells:
+# ahead of the macOS originals (so a Homebrew python3 counts as installed), behind the
+# per-user directories (so the nvm node linked into ~/.local/bin wins over any Homebrew
+# node, here as in a new shell).
+use_homebrew_path() {
+    export PATH="${USER_PATH}:${BREW_PREFIX}/bin:${BREW_PREFIX}/sbin:${PATH}"
+}
+
 ensure_homebrew() {
     have brew && return 0
     if [ -x "${BREW_PREFIX}/bin/brew" ]; then
-        export PATH="${BREW_PREFIX}/bin:${BREW_PREFIX}/sbin:${PATH}"
+        use_homebrew_path
         return 0
     fi
     log "Homebrew is not installed — installing it into ${BREW_PREFIX}"
     fetch_and_run "${HOMEBREW_INSTALLER_URL}"
-    export PATH="${BREW_PREFIX}/bin:${BREW_PREFIX}/sbin:${PATH}"
+    use_homebrew_path
     have brew || die "the Homebrew installer finished but ${BREW_PREFIX}/bin/brew is not there"
 }
 
@@ -360,10 +370,9 @@ preflight() {
     # macOS ships curl; it is how every vendor installer arrives.
     have curl || die "curl is required but was not found on PATH"
 
-    # An existing Homebrew is used, and wins over the macOS originals, for the rest of
-    # the run — that is what makes a Homebrew python3 count as installed.
+    # An existing Homebrew is used for the rest of the run (see use_homebrew_path).
     if [ -x "${BREW_PREFIX}/bin/brew" ]; then
-        PATH="${BREW_PREFIX}/bin:${BREW_PREFIX}/sbin:${PATH}"
+        use_homebrew_path
     fi
 }
 
@@ -569,10 +578,31 @@ install_npm() {
 
 install_bun() { brew_install oven-sh/bun/bun; }
 
-# Homebrew's, not corepack's: Node 25 stopped bundling corepack, so on a current LTS
-# there is no corepack to enable them with.
-install_yarn() { brew_install yarn; }
-install_pnpm() { brew_install pnpm; }
+# yarn & pnpm via corepack, as in setup.sh, so every box gets the same majors (Homebrew's
+# `yarn` is Yarn 1, while corepack's yarn@stable is the current major). Node bundled
+# corepack up to 24; from 25 on it does not, so on a current LTS it is installed once
+# with npm and linked into ~/.local/bin, next to the node symlinks, so later shells and
+# --only runs find it.
+ensure_corepack() {
+    have corepack && return 0
+    have npm || die "cannot install corepack: npm is not available"
+    log "corepack is not bundled with this node — installing it with npm"
+    npm install -g corepack
+    local prefix
+    prefix="$(npm prefix -g)" || die "cannot find npm's global prefix"
+    [ -x "${prefix}/bin/corepack" ] || die "npm installed corepack, but ${prefix}/bin/corepack is not there"
+    mkdir -p "${HOME}/.local/bin"
+    ln -sfn "${prefix}/bin/corepack" "${HOME}/.local/bin/corepack"
+}
+
+install_corepack_tool() {
+    ensure_corepack
+    corepack enable --install-directory "${HOME}/.local/bin" "$1"
+    corepack prepare "$2" --activate
+}
+
+install_yarn() { install_corepack_tool yarn yarn@stable; }
+install_pnpm() { install_corepack_tool pnpm pnpm@latest; }
 
 install_uv() { brew_install uv; }
 

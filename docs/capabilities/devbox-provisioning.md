@@ -25,6 +25,10 @@ and the startup commands (`claude --upgrade`, `cursor --upgrade`, keepalive).
 | `scripts/setup-arch.sh` | Arch and its derivatives | pacman               | oh-my-zsh, poetry, claude, cursor                                        |
 | `scripts/setup-mac.sh`  | macOS                    | Homebrew             | Homebrew itself, nvm, oh-my-zsh, poetry, claude, cursor                  |
 
+On macOS, `setup-mac.sh` is the script to use. `setup.sh` also runs there, but takes
+only system packages from an existing Homebrew. All three install yarn and pnpm with
+corepack, so every box gets the same major versions.
+
 They share a user interface, a tool registry (`TOOLS`, in the same order), the same
 `main`, the same `~/.zshrc` markers and a summary table; they differ only in where a tool
 comes from. Both walk the tools in dependency order, detect each one before touching it,
