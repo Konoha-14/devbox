@@ -14,9 +14,10 @@ the script that matches the box:
 ```sh
 ./scripts/setup.sh               # Debian/Ubuntu (apt) and macOS (Homebrew)
 ./scripts/setup-arch.sh          # Arch and derivatives (pacman)
+./scripts/setup-mac.sh           # macOS (Homebrew, installed if missing; ~/workspace)
 ```
 
-Both take the same flags (`setup-arch.sh` also takes `--noconfirm` for unattended runs):
+All take the same flags (`setup-arch.sh` also takes `--noconfirm` for unattended runs):
 
 ```sh
 ./scripts/setup.sh --dry-run     # show the plan, change nothing
